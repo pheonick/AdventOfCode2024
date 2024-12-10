@@ -4,7 +4,7 @@ namespace AdventOfCode2024
 {
     public class Day07 : BaseDay
     {
-        private string[] lines;
+        private readonly string[] lines;
 
         public Day07()
         {
