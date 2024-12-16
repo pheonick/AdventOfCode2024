@@ -135,7 +135,6 @@ namespace AdventOfCode2024
 
             traversalPaths = new PriorityQueue<(List<(int y, int x, Direction currentDirection, bool switchedDirections, int points)>, int totalPoints), int>();
             traversalPaths.Enqueue(([start], 0), 0);
-            visited = [];
 
             var minPoints = endPaths[0].totalPoints;
 
@@ -153,6 +152,8 @@ namespace AdventOfCode2024
                     endPaths.Add((subPath, totalPoints));
                 }
             }
+
+            var visitedWithPoints = new List<(int y, int x, Direction direction, int points)>();
 
             while (true)
             {
@@ -181,7 +182,8 @@ namespace AdventOfCode2024
                     }
                 }
 
-                if (!visited.TryAdd((y, x, currentDirection)))
+                visitedWithPoints.TryAdd((y, x, currentDirection, currentTraversedPath.totalPoints));
+                if (visitedWithPoints.Any(v => v.y == y && v.x == x && v.direction == currentDirection && v.points < currentTraversedPath.totalPoints))
                 {
                     if (traversalPaths.Count == 0)
                     {
@@ -210,10 +212,6 @@ namespace AdventOfCode2024
                             var switchedDirections = currentDirection != newDirection;
                             traversalPath.Add((y + yDiff, x + xDiff, newDirection, switchedDirections, switchedDirections ? 1001 : 1));
                             var totalPoints = traversalPath.Sum(CalculatePathPoints);
-                            if (minPoints < totalPoints)
-                            {
-                                return;
-                            }
 
                             traversalPaths.Enqueue((traversalPath, totalPoints), totalPoints);
                         }
