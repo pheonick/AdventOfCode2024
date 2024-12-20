@@ -60,7 +60,7 @@ namespace AdventOfCode2024
                 pathCosts.Add((x, y), longestPath.Count - 1 - i);
             }
 
-            var costs = FindCostsWithCheat(map, pathCosts, (startX, startY), (endX, endY));
+            var costs = FindCostsWithCheat(map, pathCosts, (startX, startY), (endX, endY), 2);
 
             var costDiffs = costs.Select(cost => longestPath.Count - cost).Order().GroupBy(c => c).Select(g => (g.Key, g.Count())).ToList();
 
@@ -80,7 +80,7 @@ namespace AdventOfCode2024
                 pathCosts.Add((x, y), longestPath.Count - 1 - i);
             }
 
-            var costs = FindCostsWithCheat(map, pathCosts, (startX, startY), (endX, endY));
+            var costs = FindCostsWithCheat(map, pathCosts, (startX, startY), (endX, endY), 20);
 
             var costDiffs = costs.Select(cost => longestPath.Count - cost).Order().GroupBy(c => c).Select(g => (g.Key, g.Count())).ToList();
 
@@ -88,30 +88,35 @@ namespace AdventOfCode2024
             return ValueTask.FromResult(total.ToString());
         }
 
-        private List<int> FindCostsWithCheat(char[,] map, Dictionary<(int x, int y), int> pathCosts, (int x, int y) start, (int x, int y) end)
+        private static List<(int dx, int dy)> GenerateLines(int size)
+        {
+            var directions = new List<(int dx, int dy)>();
+
+            for (int x = -size; x <= size; x++)
+            {
+                for (int y = -size; y <= size; y++)
+                {
+                    if ((Math.Abs(x) + Math.Abs(y) == size) && !(x == 0 && y == 0))
+                    {
+                        directions.Add((x, y));
+                    }
+                }
+            }
+
+            return directions;
+        }
+
+        private List<int> FindCostsWithCheat(char[,] map, Dictionary<(int x, int y), int> pathCosts, (int x, int y) start, (int x, int y) end, int maxCheatCount)
         {
             var costs = new List<int>();
 
-            var directions = new List<(int dx, int dy)> {
-                (-1, 0), // left
-                (0, -1), // top
-                (1, 0), // right
-                (0, 1) // bottom
-            };
-            var cheatDirections = new List<(int d1x, int d1y, int d2x, int d2y)> {
-                //(0, -1, -1, 0), // top+left
-                //(-1, 0, 0, -1), // left+top
-                (0, -1, 0, -1), // top+top
-                //(0, -1, 1, 0), // top+right
-                //(1, 0, 0, -1), // right+top
-                (1, 0, 1, 0), // right+right
-                //(0, 1, 1, 0), // bottom+right
-                //(1, 0, 0, 1), // right+bottom
-                (0, 1, 0, 1), // bottom+bottom
-                //(0, 1, -1, 0), // bottom+left
-                //(-1, 0, 0, 1), // left+bottom
-                (-1, 0, -1, 0), // left+left
-            };
+            var directions = GenerateLines(1);
+
+            var cheatDirections = new List<List<(int dx, int dy)>>();
+            for (var i = 1; i <= maxCheatCount; i++)
+            {
+                cheatDirections.Add(GenerateLines(i));
+            }
 
             var queue = new Queue<(int x, int y, List<(int, int)> path, HashSet<(int, int)> visited, bool cheatUsed)>();
 
@@ -137,20 +142,20 @@ namespace AdventOfCode2024
 
                 if (!cheatUsed)
                 {
-                    foreach (var (d1x, d1y, d2x, d2y) in cheatDirections)
+                    for (var i = 2; i <= maxCheatCount; i++)
                     {
-                        var midX = currentX + d1x;
-                        var midY = currentY + d1y;
-
-                        var newX = midX + d2x;
-                        var newY = midY + d2y;
-
-                        if (newX >= 0 && newX < height && newY >= 0 && newY < width &&
-                            map[midX, midY] == '#' && map[newX, newY] != '#' && !visited.Contains((newX, newY)))
+                        foreach (var (dx, dy) in cheatDirections[i - 1])
                         {
-                            var costUntilCheat = path.Count + 2;
-                            var costAfterCheat = pathCosts[(newX, newY)];
-                            costs.Add(costUntilCheat + costAfterCheat);
+                            var newX = currentX + dx;
+                            var newY = currentY + dy;
+
+                            if (newX >= 0 && newX < height && newY >= 0 && newY < width &&
+                                map[newX, newY] != '#' && !visited.Contains((newX, newY)))
+                            {
+                                var costUntilCheat = path.Count + i;
+                                var costAfterCheat = pathCosts[(newX, newY)];
+                                costs.Add(costUntilCheat + costAfterCheat);
+                            }
                         }
                     }
                 }
@@ -161,12 +166,7 @@ namespace AdventOfCode2024
 
         private List<(int x, int y)> FindPath(char[,] map, (int x, int y) start, (int x, int y) end)
         {
-            var directions = new List<(int dx, int dy)> {
-                (-1, 0), // left
-                (0, -1), // top
-                (1, 0), // right
-                (0, 1) // bottom
-            };
+            var directions = GenerateLines(1);
 
             var queue = new Queue<(int x, int y, List<(int, int)> path, HashSet<(int, int)> visited)>();
 
