@@ -1,7 +1,4 @@
 ﻿using AoCHelper;
-using System.IO;
-using System;
-using System.Linq;
 
 namespace AdventOfCode2024
 {
@@ -72,53 +69,46 @@ namespace AdventOfCode2024
             {
                 var numPaths = GetNumericPaths(numericKeypadPaths, code);
                 var dirPaths = GetDirectionalPaths(directionalKeypathPaths, numPaths);
+
                 for (int i = 0; i < 1; i++)
                 {
-                    dirPaths = GetDirectionalPaths(directionalKeypathPaths, dirPaths.GroupBy(p => p.Count).OrderBy(g => g.Key).First().ToList());
+                    dirPaths = GetDirectionalPaths(directionalKeypathPaths, dirPaths);
                 }
 
-                var shortestItem = dirPaths.GroupBy(p => p.Count).OrderBy(g => g.Key).First();
                 var codeInt = int.Parse(code[..(code.Length - 1)]);
-                var asd = dirPaths.GroupBy(p => p.Count).ToList();
-                total += shortestItem.Key * codeInt;
+                total += dirPaths.Count * codeInt;
             }
 
             return ValueTask.FromResult(total.ToString());
         }
 
-        private List<List<(int x, int y, char c)>> GetDirectionalPaths(Dictionary<((int sx, int sy), (int ex, int ey)), List<List<(int x, int y, char c)>>> directionalKeypathPaths, List<List<(int x, int y, char c)>> paths)
+        private List<char> GetDirectionalPaths(Dictionary<((int sx, int sy), (int ex, int ey)), List<(int x, int y, char c)>> directionalKeypathPaths, List<char> paths)
         {
-            var dirPaths = new List<List<(int x, int y, char c)>>();
+            var dirPathCombinations = new List<List<char>>();
 
-            foreach (var numPath in paths)
+            var currentDirPoint = dirDict['A'];
+
+            foreach (var c in paths)
             {
-                var dirPathCombinations = new List<List<List<(int x, int y, char c)>>>();
-
-                var currentDirPoint = dirDict['A'];
-
-                foreach (var (x, y, c) in numPath)
-                {
-                    var newDirPoint = dirDict[c];
-                    dirPathCombinations.Add(directionalKeypathPaths[(currentDirPoint, newDirPoint)]);
-                    currentDirPoint = newDirPoint;
-                }
-
-                dirPaths.AddRange(CombinePaths(dirPathCombinations));
+                var newDirPoint = dirDict[c];
+                dirPathCombinations.Add(directionalKeypathPaths[(currentDirPoint, newDirPoint)].Select(p => p.c).ToList());
+                currentDirPoint = newDirPoint;
             }
 
+            var dirPaths = CombinePaths(dirPathCombinations);
             return dirPaths;
         }
 
-        private List<List<(int x, int y, char c)>> GetNumericPaths(Dictionary<((int sx, int sy), (int ex, int ey)), List<List<(int x, int y, char c)>>> numericKeypadPaths, string code)
+        private List<char> GetNumericPaths(Dictionary<((int sx, int sy), (int ex, int ey)), List<(int x, int y, char c)>> numericKeypadPaths, string code)
         {
-            var numPathCombinations = new List<List<List<(int x, int y, char c)>>>();
+            var numPathCombinations = new List<List<char>>();
 
             var currentNumPoint = numDict['A'];
 
             foreach (var c in code)
             {
                 var newPoint = numDict[c];
-                numPathCombinations.Add(numericKeypadPaths[(currentNumPoint, newPoint)]);
+                numPathCombinations.Add(numericKeypadPaths[(currentNumPoint, newPoint)].Select(p => p.c).ToList());
                 currentNumPoint = newPoint;
             }
 
@@ -126,49 +116,14 @@ namespace AdventOfCode2024
             return numPaths;
         }
 
-        private static List<List<(int x, int y, char c)>> CombinePaths(List<List<List<(int x, int y, char c)>>> pathCombinations)
+        private static List<char> CombinePaths(List<List<char>> pathCombinations)
         {
-            return CombinePathsRecursive(pathCombinations, 1, pathCombinations[0]);
+            return CombinePathRecursive(pathCombinations, 1, pathCombinations[0]);
         }
 
-        private static List<List<(int x, int y, char c)>> CombinePathsRecursive(List<List<List<(int x, int y, char c)>>> parts, int index, List<List<(int x, int y, char c)>> currentParts)
+        private static List<char> CombinePathRecursive(List<List<char>> parts, int index, List<char> currentPart)
         {
-            var combinedPaths = new List<List<(int x, int y, char c)>>();
-
-            if (index == parts.Count)
-            {
-                combinedPaths.Add(CombinePathRecursive(currentParts, 1, currentParts[0]));
-                return combinedPaths;
-            }
-
-            if (index == 1)
-            {
-                var nextParts = parts[index];
-
-                foreach (var currentPart in currentParts)
-                {
-                    foreach (var nextPart in nextParts)
-                    {
-                        combinedPaths.AddRange(CombinePathsRecursive(parts, index + 1, new List<List<(int x, int y, char c)>> { currentPart, nextPart }));
-                    }
-                }
-            }
-            else
-            {
-                var nextParts = parts[index];
-
-                foreach (var nextPart in nextParts)
-                {
-                    combinedPaths.AddRange(CombinePathsRecursive(parts, index + 1, new List<List<(int x, int y, char c)>>(currentParts) { nextPart }));
-                }
-            }
-
-            return combinedPaths;
-        }
-
-        private static List<(int x, int y, char c)> CombinePathRecursive(List<List<(int x, int y, char c)>> parts, int index, List<(int x, int y, char c)> currentPart)
-        {
-            var combinedPath = new List<(int x, int y, char c)>();
+            var combinedPath = new List<char>();
 
             if (index == parts.Count)
             {
@@ -178,18 +133,18 @@ namespace AdventOfCode2024
 
             var nextPart = parts[index];
 
-            var newParts = new List<(int x, int y, char c)>(currentPart);
+            var newParts = new List<char>(currentPart);
             newParts.AddRange(nextPart);
             combinedPath.AddRange(CombinePathRecursive(parts, index + 1, newParts));
 
             return combinedPath;
         }
 
-        private static Dictionary<((int sx, int sy), (int ex, int ey)), List<List<(int x, int y, char c)>>> FindAllPaths(char[,] map)
+        private static Dictionary<((int sx, int sy), (int ex, int ey)), List<(int x, int y, char c)>> FindAllPaths(char[,] map)
         {
             var (traversiblePoints, finishPoint) = FindTraversiblePoints(map);
 
-            var paths = new Dictionary<((int sx, int sy), (int ex, int ey)), List<List<(int x, int y, char c)>>>();
+            var paths = new Dictionary<((int sx, int sy), (int ex, int ey)), List<(int x, int y, char c)>>();
 
             for (var i = 0; i < traversiblePoints.Count; i++)
             {
@@ -231,7 +186,7 @@ namespace AdventOfCode2024
             return (traversiblePoints, endPoint);
         }
 
-        private static List<List<(int, int, char)>> FindAllPaths(char[,] map, (int x, int y) start, (int x, int y) end, (int x, int y, char c) finishPoint)
+        private static List<(int, int, char)> FindAllPaths(char[,] map, (int x, int y) start, (int x, int y) end, (int x, int y, char c) finishPoint)
         {
             var paths = new List<List<(int, int, char)>>();
 
@@ -272,11 +227,11 @@ namespace AdventOfCode2024
 
             var allShortestPaths = paths.GroupBy(p => p.Count).OrderBy(g => g.Key).First().ToList();
 
-            var theShortestPath = allShortestPaths.Count <= 2
+            var theShortestPath = allShortestPaths.Count < 2
                 ? allShortestPaths[0]
                 : FindShortestPath(allShortestPaths);
 
-            return allShortestPaths;
+            return theShortestPath;
         }
 
         private static List<(int x, int y, char c)> FindShortestPath(List<List<(int x, int y, char c)>> allShortestPaths)
@@ -294,15 +249,15 @@ namespace AdventOfCode2024
 
                     if (prevC == c)
                     {
-                        points += 5;
+                        points += 0;
                     }
                     else if (c == '<')
                     {
-                        points += 4;
+                        points += 6;
                     }
                     else if (c == 'v')
                     {
-                        points += 3;
+                        points += 4;
                     }
                     else if (c == '^')
                     {
@@ -310,14 +265,14 @@ namespace AdventOfCode2024
                     }
                     else if (c == '>')
                     {
-                        points += 1;
+                        points += 2;
                     }
                 }
 
                 pointedPaths.Add((path, points));
             }
 
-            return pointedPaths.OrderByDescending(p => p.Item2).First().Item1;
+            return pointedPaths.OrderBy(p => p.Item2).First().Item1;
         }
 
         public override ValueTask<string> Solve_2()
@@ -333,15 +288,14 @@ namespace AdventOfCode2024
             {
                 var numPaths = GetNumericPaths(numericKeypadPaths, code);
                 var dirPaths = GetDirectionalPaths(directionalKeypathPaths, numPaths);
+
                 for (int i = 0; i < 24; i++)
                 {
-                    dirPaths = GetDirectionalPaths(directionalKeypathPaths, dirPaths.GroupBy(p => p.Count).OrderBy(g => g.Key).First().ToList());
+                    dirPaths = GetDirectionalPaths(directionalKeypathPaths, dirPaths);
                 }
 
-                var shortestItem = dirPaths.GroupBy(p => p.Count).OrderBy(g => g.Key).First();
                 var codeInt = int.Parse(code[..(code.Length - 1)]);
-                var asd = dirPaths.GroupBy(p => p.Count).ToList();
-                total += shortestItem.Key * codeInt;
+                total += dirPaths.Count * codeInt;
             }
 
             return ValueTask.FromResult(total.ToString());
