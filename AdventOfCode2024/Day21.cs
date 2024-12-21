@@ -1,4 +1,6 @@
 ﻿using AoCHelper;
+using System.Collections.Generic;
+using System.Text;
 
 namespace AdventOfCode2024
 {
@@ -58,6 +60,16 @@ namespace AdventOfCode2024
 
         public override ValueTask<string> Solve_1()
         {
+            return ValueTask.FromResult(CalculateTotal(2).ToString());
+        }
+
+        public override ValueTask<string> Solve_2()
+        {
+            return ValueTask.FromResult(CalculateTotal(25).ToString());
+        }
+
+        private long CalculateTotal(int depth)
+        {
             var numericKeypadPaths = FindAllPaths(numericKeypad);
             var directionalKeypathPaths = FindAllPaths(directionalKeypad);
 
@@ -70,74 +82,59 @@ namespace AdventOfCode2024
                 var numPaths = GetNumericPaths(numericKeypadPaths, code);
                 var dirPaths = GetDirectionalPaths(directionalKeypathPaths, numPaths);
 
-                for (int i = 0; i < 1; i++)
+                for (int i = 0; i < depth - 1; i++)
                 {
                     dirPaths = GetDirectionalPaths(directionalKeypathPaths, dirPaths);
                 }
 
                 var codeInt = int.Parse(code[..(code.Length - 1)]);
-                total += dirPaths.Count * codeInt;
+                total += dirPaths.Sum(i => i.Key.Length * i.Value) * codeInt;
             }
 
-            return ValueTask.FromResult(total.ToString());
+            return total;
         }
 
-        private List<char> GetDirectionalPaths(Dictionary<((int sx, int sy), (int ex, int ey)), List<(int x, int y, char c)>> directionalKeypathPaths, List<char> paths)
+        private Dictionary<string, long> GetNumericPaths(Dictionary<((int sx, int sy), (int ex, int ey)), List<(int x, int y, char c)>> numericKeypadPaths, string code)
         {
-            var dirPathCombinations = new List<List<char>>();
-
-            var currentDirPoint = dirDict['A'];
-
-            foreach (var c in paths)
-            {
-                var newDirPoint = dirDict[c];
-                dirPathCombinations.Add(directionalKeypathPaths[(currentDirPoint, newDirPoint)].Select(p => p.c).ToList());
-                currentDirPoint = newDirPoint;
-            }
-
-            var dirPaths = CombinePaths(dirPathCombinations);
-            return dirPaths;
-        }
-
-        private List<char> GetNumericPaths(Dictionary<((int sx, int sy), (int ex, int ey)), List<(int x, int y, char c)>> numericKeypadPaths, string code)
-        {
-            var numPathCombinations = new List<List<char>>();
+            var numPaths = new Dictionary<string, long>();
 
             var currentNumPoint = numDict['A'];
 
             foreach (var c in code)
             {
                 var newPoint = numDict[c];
-                numPathCombinations.Add(numericKeypadPaths[(currentNumPoint, newPoint)].Select(p => p.c).ToList());
+
+                var key = string.Concat(numericKeypadPaths[(currentNumPoint, newPoint)].Select(p => p.c));
+                numPaths.TryAdd(key, 0);
+                numPaths[key]++;
+
                 currentNumPoint = newPoint;
             }
 
-            var numPaths = CombinePaths(numPathCombinations);
             return numPaths;
         }
 
-        private static List<char> CombinePaths(List<List<char>> pathCombinations)
+        private Dictionary<string, long> GetDirectionalPaths(Dictionary<((int sx, int sy), (int ex, int ey)), List<(int x, int y, char c)>> directionalKeypathPaths, Dictionary<string, long> pathDict)
         {
-            return CombinePathRecursive(pathCombinations, 1, pathCombinations[0]);
-        }
+            var dirPaths = new Dictionary<string, long>();
 
-        private static List<char> CombinePathRecursive(List<List<char>> parts, int index, List<char> currentPart)
-        {
-            var combinedPath = new List<char>();
+            var currentDirPoint = dirDict['A'];
 
-            if (index == parts.Count)
+            foreach (var item in pathDict)
             {
-                combinedPath.AddRange(currentPart);
-                return combinedPath;
+                foreach (var c in item.Key)
+                {
+                    var newDirPoint = dirDict[c];
+
+                    var key = string.Concat(directionalKeypathPaths[(currentDirPoint, newDirPoint)].Select(p => p.c));
+                    dirPaths.TryAdd(key, 0);
+                    dirPaths[key] += item.Value;
+
+                    currentDirPoint = newDirPoint;
+                }
             }
 
-            var nextPart = parts[index];
-
-            var newParts = new List<char>(currentPart);
-            newParts.AddRange(nextPart);
-            combinedPath.AddRange(CombinePathRecursive(parts, index + 1, newParts));
-
-            return combinedPath;
+            return dirPaths;
         }
 
         private static Dictionary<((int sx, int sy), (int ex, int ey)), List<(int x, int y, char c)>> FindAllPaths(char[,] map)
@@ -273,32 +270,6 @@ namespace AdventOfCode2024
             }
 
             return pointedPaths.OrderBy(p => p.Item2).First().Item1;
-        }
-
-        public override ValueTask<string> Solve_2()
-        {
-            var numericKeypadPaths = FindAllPaths(numericKeypad);
-            var directionalKeypathPaths = FindAllPaths(directionalKeypad);
-
-            var codes = File.ReadAllLines(InputFilePath);
-
-            var total = 0L;
-
-            foreach (var code in codes)
-            {
-                var numPaths = GetNumericPaths(numericKeypadPaths, code);
-                var dirPaths = GetDirectionalPaths(directionalKeypathPaths, numPaths);
-
-                for (int i = 0; i < 24; i++)
-                {
-                    dirPaths = GetDirectionalPaths(directionalKeypathPaths, dirPaths);
-                }
-
-                var codeInt = int.Parse(code[..(code.Length - 1)]);
-                total += dirPaths.Count * codeInt;
-            }
-
-            return ValueTask.FromResult(total.ToString());
         }
     }
 }
