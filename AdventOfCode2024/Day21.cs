@@ -1,6 +1,4 @@
 ﻿using AoCHelper;
-using System.Collections.Generic;
-using System.Text;
 
 namespace AdventOfCode2024
 {
